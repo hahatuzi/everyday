@@ -23,3 +23,12 @@
   > 边可以定义图中节点的执行顺序，连接节点，形成图
   - normal edge:串行和并行
   - conditional edge
+  ### 1.5 工具调用
+  - 工具节点获取AIMessage中的tool_calling信息，根据工具名寻找并调用工具，封装ToolMessage,更新到state的messages中
+  ### 1.6 workflow工作流
+  - 顺序执行
+  - 并行执行
+  - 路由Routing
+  - Orchestrator-worker + send API：编排器-工作者模型。
+  - Evaluator-Optimizer:评估-优化循环
+  - 字体嵌套
