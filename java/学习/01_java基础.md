@@ -216,3 +216,16 @@ Arrays.copyOf(arr, 5);               // 复制并扩容
 **局限**：长度不能改变，没有添加 / 删除方法。需要动态增删时用 `ArrayList` 等集合。
 
 ---
+## 五、BigInteger和
+  ### 5.1 BigInteger构造方法
+  - public BigInteger(int num, Random rnd),获取随机大整数，范围[0,2的num次方 -1 ]
+  - public BigInteger(String val),获取指定的大整数
+  - public BigInteger(String val, int redix):获取指定进制的大整数
+  ### 5.2 BigInteger成员方法
+  - public BigInteger add(BigInteger val):加法
+  - public BigInteger subtract(BigInteger val):减法
+  - public BigInteger multiply(BigInteger val):乘法
+  - public BigInteger divide(BigInteger val):除法
+  - public BigInteger equals(Object x):比较是否相同
+## 六、BigDecima
+  
