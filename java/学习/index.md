@@ -383,76 +383,6 @@ public interface Repository<T, ID> { T findById(ID id); }
 
 **类型擦除与限制**：Java 泛型是**编译期概念**，运行时类型参数会被**擦除**。因此：不能 `new T()`、不能 `new T[]`、不能对基本类型用泛型（`List<int>` ❌ 要用 `List<Integer>`）、不能 `instanceof List<String>`。
 
-## 3.5 异常处理
-
-Java 用异常机制把"正常逻辑"和"错误处理"分开。
-
-### 异常体系
-
-```
-Throwable
- ├── Error            严重错误，程序一般无法处理（OutOfMemoryError、StackOverflowError）
- └── Exception
-      ├── 受检异常（Checked）   编译器强制要求处理（IOException、SQLException）
-      └── RuntimeException     运行时异常（非受检），编译器不强制
-            （NullPointerException、ArrayIndexOutOfBoundsException、
-              ClassCastException、IllegalArgumentException ……）
-```
-
-### try / catch / finally / throw / throws
-
-```java
-try {
-    int[] arr = new int[2];
-    arr[5] = 1;
-} catch (ArrayIndexOutOfBoundsException e) {   // 多个 catch：从具体到宽泛
-    System.out.println("越界：" + e.getMessage());
-} catch (Exception e) {
-    e.printStackTrace();
-} finally {
-    // 无论是否异常都会执行，常用于释放资源
-}
-
-// 一个 catch 捕获多种异常（Java 7+）
-try { /* ... */ } catch (IOException | InterruptedException e) {}
-
-// throw：方法体内主动抛出异常对象
-if (age < 0) throw new IllegalArgumentException("年龄不能为负");
-
-// throws：方法签名上声明"可能抛出，由调用者处理"
-public String read(String path) throws IOException { ... }
-```
-
-### 自定义异常与 try-with-resources
-
-```java
-public class BusinessException extends RuntimeException {
-    private final int code;
-    public BusinessException(int code, String message) {
-        super(message);
-        this.code = code;
-    }
-}
-throw new BusinessException(404, "用户不存在");
-```
-
-实现了 `AutoCloseable` 的资源（文件流、数据库连接）写在 `try (...)` 里会**自动关闭**，不用手写 `finally`：
-
-```java
-try (BufferedReader br = new BufferedReader(new FileReader("a.txt"))) {
-    System.out.println(br.readLine());
-} catch (IOException e) { e.printStackTrace(); }
-```
-
-### 最佳实践
-
-1. **不要吞异常**：空 catch 是大忌，至少记录日志。
-2. **能预防就不要捕获**：先判断 `obj != null`，而不是靠 catch NPE。
-3. **尽量捕获具体的异常**。
-4. **异常链**：包装异常时保留原始原因：`throw new RuntimeException("处理失败", e);`
-5. 不要用异常做普通流程控制。
-
----
 
 # 第 4 站：Lambda / Stream / Optional
 
@@ -484,34 +414,6 @@ list.removeIf(s -> s.isEmpty());
 **方法引用**：Lambda 的更简写 `类名::方法名`，如 `list.forEach(System.out::println)`、`map(String::toUpperCase)`。
 
 **变量捕获**：Lambda 里使用的外部局部变量必须是 **final 或事实上不可变（effectively final）**。
-
-## Stream API
-
-用**声明式**方式处理集合，像流水线一样过滤、转换、汇总：
-
-```java
-List<String> result = names.stream()           // 1. 创建流
-        .filter(n -> n.startsWith("T"))        // 2. 中间操作：过滤
-        .map(String::toUpperCase)              //    中间操作：转换
-        .sorted()                              //    中间操作：排序
-        .collect(Collectors.toList());         // 3. 终端操作：收集结果
-// [TOM, TONY]
-```
-
-- **中间操作**（`filter`、`map`、`sorted`、`distinct`、`limit` 等）：返回新流，**惰性执行**。
-- **终端操作**（`collect`、`forEach`、`count`、`reduce`、`anyMatch` 等）：触发真正执行，**流只能用一次**。
-
-更多例子：
-
-```java
-int sum = List.of(1, 2, 3, 4).stream().mapToInt(Integer::intValue).sum();
-
-// 分组：按首字母分组
-Map<Character, List<String>> group =
-        names.stream().collect(Collectors.groupingBy(n -> n.charAt(0)));
-```
-
-> 类比 JS 数组的 `filter / map / reduce`，思路一样，只是多了 `stream()` 和 `collect()` 两步。**并行流** `list.parallelStream()` 可利用多核，但要注意线程安全和实际收益，不要滥用。
 
 ## Optional
 
