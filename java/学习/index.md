@@ -39,14 +39,8 @@ Java 基础 ──► 面向对象 ──► 集合 / 泛型 / 异常 ──► 
   - [3.2 List / Set / Map / Queue](#32-list--set--map--queue)
   - [3.3 工具类与排序](#33-工具类与排序)
   - [3.4 泛型](#34-泛型)
-  - [3.5 异常处理](#35-异常处理)
-    - [异常体系](#异常体系)
-    - [try / catch / finally / throw / throws](#try--catch--finally--throw--throws)
-    - [自定义异常与 try-with-resources](#自定义异常与-try-with-resources)
-    - [最佳实践](#最佳实践)
 - [第 4 站：Lambda / Stream / Optional](#第-4-站lambda--stream--optional)
   - [Lambda 表达式](#lambda-表达式)
-  - [Stream API](#stream-api)
   - [Optional](#optional)
 - [第 5 站：I/O 输入输出](#第-5-站io-输入输出)
   - [File、Path 与 Files](#filepath-与-files)
@@ -460,8 +454,8 @@ try (var stream = Files.list(Path.of("."))) {  // 遍历目录
 
 | | 输入 | 输出 | 适用 |
 |---|---|---|---|
-| **字节流** | `InputStream` | `OutputStream` | 任何文件（图片、视频、压缩包） |
-| **字符流** | `Reader` | `Writer` | 文本文件，自动处理编码 |
+| **字节流** | `InputStream`字节输入流 | `OutputStream`字节输出流 | 任何文件（图片、视频、压缩包） |
+| **字符流** | `Reader`字符输入流 | `Writer`字符输出流 | 文本文件，自动处理编码 |
 
 常用实现：`FileInputStream` / `FileOutputStream`、`FileReader` / `FileWriter`，以及**缓冲流**（`BufferedReader`、`BufferedInputStream`）提高读写效率。
 
