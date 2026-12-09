@@ -281,6 +281,7 @@
   ```
 
 ## 四、Map
+  > Map（键值对集合，不属于 Collection）,包括HashMap、LinkedHashMap、TreeMap
   > Map是双列集合的顶层接口。HashMap和Link
   ### 4.1 双列集合的特点
   - 双列集合一次需要存键值对，键值对在JAVA中叫做Entry对象
@@ -296,22 +297,73 @@
   - 遍历方式一：通过键找值
   - 遍历方式二：通过键值对对象进行遍历
   - 遍历方式三：Lambda表达式
+    ```java
+      // 遍历方式一：
+      Set<String> keys = map.keySet();
+      for (String key: keys) {
+        String value = map.get(key);
+        System.out.println(key + "=" + value);
+      }
+      // 遍历方式二：
+      Set<Map.Entry<String, String>> entries  = map.entrySet();
+      for (Map.Entry<String, String> entry: entries) {
+        String key = entry.getKey();
+        String value = entry.getValue();
+        System.out.println(key + "=" + value);
+      }
+      // 遍历方式三： 
+      map.forEach((String key, String value) ->{
+        System.out.println(key + '=' + value)
+      })
+    ```
+  ### 4.4 HashMap
+  > 底层是哈希表结构，依赖hashCode方法和equals方法保证键唯一。
+  > 如果键名存储的是自定义对象，需要重写hashCode和equals
   ```java
-    // 遍历方式一：
-    Set<String> keys = map.keySet();
-    for (String key: keys) {
-      String value = map.get(key);
+    HashMap<Student, String> hm = new HashMap<>()
+    Student s1 = new Student("lisa",20);
+    Student s2 = new Student("jennie",20);
+    hm.put(s1, "泰国");
+    hm.put(s2, "韩国");
+    // 遍历集合
+    Set<Student> keys = hm.keySet();
+    for (Student key: keys) {
+      String value = hm.get(key);
       System.out.println(key + "=" + value);
     }
-    // 遍历方式二：
-    Set<Map.Entry<String, String>> entries  = map.entrySet();
-    for (Map.Entry<String, String> entry: entries) {
-      String key = entry.getKey();
+    // 
+    Set<Map.Entry<Student, String>> entries = hm.entrySet();
+    for (Map.Entry<Student, String> entry: entries) {
+      Student key = entry.getKey();
       String value = entry.getValue();
-      System.out.println(key + "=" + value);
     }
-    // 遍历方式三：
-    map.forEach(new biConsumer<String, String>{
-
-    })
+    // 
+    hm.forEach((student, s) -> System.out.println(student + "=" + s))
   ```
+  ### 4.5 LinkedHashMap
+  > 由键决定：**有序，不重复，无索引**。底层仍然是哈希表，只是每个键值对元素又额外多了一个双链表的机制记录存储的顺序
+  ```java
+    LinkedHashMap<String, Integer> lhm = new LinkedHashMap<>();
+  ```
+  ### 4.6 TreeMap
+  > TreeMap的底层和TreeSet一样，都是红黑树结构,**不重复，无索引，可排序**
+  ```java
+    TreeMap<Integer, String> tm = new TreeMap<>(new Comparator<Integer(){
+      @Override
+      public int compare (Integer o1, Integer 02) {
+        return o1 - o2;
+      }
+    }>);
+    tm.put(5, "可口可乐")
+    tm.put(4,"雪碧")
+    System.println(tm);
+  ```
+    #### TreeMap的两种排序方式
+    - 方式一：实现Comparable接口，接口比较规则
+    - 方式二：创建集合时传递Comparator比较器对象，指定比较规则
+  ### 4.7 HashMap的源码
+
+## 五、Collections
+  > java.util.Collections是集合的工具类
+  - public static <T> boolean addAll(Collection<T> c, T... elements):批量添加元素
+  - public static void shuffle(List<?> list):打乱List集合元素的顺序
