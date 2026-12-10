@@ -48,8 +48,11 @@
     }
   ```
 
-## 二、I\O流
+## 二、I\O流之字节流
 > 流是数据的"管道"，按方向分输入/输出，按单位分：字节流和字符流
+> 基本流：
+> 缓冲流
+> 
 
 | | 输入 | 输出 | 适用 |
 |---|---|---|---|
@@ -134,7 +137,94 @@
     String str1 = new String(bytes, 0, len1);
     System.out.println(str1)
   ```
+  ### 2.3 JDK9的IO流中捕获异常的写法
+  ```java
+      FileOutputStream fos =  new FileInputStream("D://wch//新建 DOC 文档.doc");
+      FileInputStream fis = new FileOutputStream("D://wch//新建 DOC 文档COPY.doc");
+      try (fis; fos){
+        int len;
+        byte[] bytes = new bytes[1024*1024*5];
+        while((len = fis.read(bytes)) != -1){
+          fos.write(bytes, 0, len)
+        }
+      } catch(IOException e){
+        e.printStackTrace();
+      }
+  ```
+  ### 2.4 编码和解码的实现
+  ```java
+    String str = ""
+    byte[] bytes1 = str.getBytes();
+    System.out.println(Arrays.toString(bytes1));
+    
+    // 解码
+    String str1 = new String(bytes, "GBK");
+    System.out.println(str1);
+
+  ```
 ---
+## 三、I\O流之字符流
+  ### 3.1 FileReader字符输入流
+  > 字符流的底层是字节流，默认也是一个字节一个字节的读取的。如果遇到中文就会一次读取多个，GBK一次读两个字节，UTF-8一次读取三个字节
+  #### (1)使用步骤
+  - 第一步：创建字符输入流对象
+    - public FileReader(File file):创建字符输入流关联本地文件
+    - public FileReader(String pathname):创建字符输入流关联本地文件 
+  - 第二步：读取数据read()
+    - public int read():读取数据，读到末尾返回-1
+    - public int read(char[] buffer),读取多个水，读到末尾返回-1
+  - 第三步：释放资源
+    - public void colse():释放资源
+  ```java
+    FileReader fr = new FileReader("");
+    int ch;
+    while((ch = fr.read()) != -1){
+      System.out.println((char)ch);
+    }
+    fr.close();
+  ```
+  ### 3.2 FileWriter字符输出流
+  - 第一步：创建字符输出流对象
+    - public FileWriter(File file):创建字符输出流关联本地文件
+    - public FileWriter(String pathname):创建字符输出流关联本地文件 
+    - public FileWriter(File file, boolean append):创建字符输出流关联本地文件
+    - public FileWriter(String pathname, boolean append):创建字符输出流关联本地文件
+  - 第二步：写入数据read()
+    - void write(int c):写入一个字符
+    - void write(String str):写一个字符串
+    - void write(String str, int off, int len):写一个字符串de一部分
+    - void write(char[] cbuf):写入一个字符数组
+    - void write(char[] cbuf， int off, int len):写入一个字符数组de一部分
+  - 第三步：释放资源
+    - public void colse():释放资源
+  ### 3.3 字符输入流原理解析
+  我 → 创建输入流对象 → 内存 → 关联文件，并创建缓冲区（长度为8192的字节数组） → 读取数据，缓冲区有数据的话优先从缓冲区读取。没有就从文件中读取并存入缓冲区一份.
+  ### 3.4 字符输出流原理解析
+  - public void flush():将缓冲区中的数据，刷新到本地文件中
+  - publi void close():释放资源、关流
+  ```java
+    FileWrite fw = new FileWriter("");
+    fw.write("你好");
+    fw.flush();
+    fw.write("nishi");
+  ```
+----
+## 三、缓冲流
+  ### 3.1 字节缓冲流
+  > 原理： 数据源 → 基本流 → 缓冲输入流 → 缓冲区 → 缓冲输出流 → 基本流 → 硬盘目的地
+  - public BufferedInputStream(InputStream is):把基本流包装成高级流，提高读取数据的性能
+  - public BufferedOutputStream(OutputStream os):把基本流包装成高级流，提高写出数据的性能
+  
+  ### 3.2 字符缓冲流
+  #### (1) 字符缓冲流的构造方法
+  - public BufferedReader(Reader r):字符缓冲输ru流
+  - public BufferedWriter(Writer r):字符缓冲输出流
+  #### (2)字符缓冲流特有的方法
+  - public String readLine():读取一行数据，如果没有数据可读了，会返回null
+  - public void newLine():跨平台的换行
+  ### 3.3 四种拷贝方法对比
+----
+----
 ```java
 // 复制文件（字节流 + 缓冲 + try-with-resources）
 try (var in  = new BufferedInputStream(new FileInputStream("src.jpg"));
