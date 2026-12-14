@@ -209,22 +209,92 @@
     fw.write("nishi");
   ```
 ----
-## 三、缓冲流
-  ### 3.1 字节缓冲流
+## 四、I\O流之缓冲流
+  ### 4.1 字节缓冲流
   > 原理： 数据源 → 基本流 → 缓冲输入流 → 缓冲区 → 缓冲输出流 → 基本流 → 硬盘目的地
   - public BufferedInputStream(InputStream is):把基本流包装成高级流，提高读取数据的性能
   - public BufferedOutputStream(OutputStream os):把基本流包装成高级流，提高写出数据的性能
   
-  ### 3.2 字符缓冲流
+  ### 4.2 字符缓冲流
   #### (1) 字符缓冲流的构造方法
   - public BufferedReader(Reader r):字符缓冲输ru流
   - public BufferedWriter(Writer r):字符缓冲输出流
   #### (2)字符缓冲流特有的方法
   - public String readLine():读取一行数据，如果没有数据可读了，会返回null
   - public void newLine():跨平台的换行
-  ### 3.3 四种拷贝方法对比
+  ### 4.3 四种拷贝方法对比
 ----
+## 五、转换流
+> 转换流是字符流和字节流之间的桥梁。
+  ### 5.1 InputStreamReader
+  ### 5.2 OutputStreamWriter
+  ```java
+    InputStreamReader isr = new InputStreamReader(new FileInputStream(""), "GBK");
+    OutputStreamWriter osw = new OutputStreamWriter(new FileOutputStream(""), "UTF-8");
+
+    int b;
+    while ( (b = isr.read()) != -1){
+        osw.write(b);
+
+    }
+    osw.close();
+    isr.close();
+  ```
+## 六、序列化流和反序列化流
+  ### 6.1 序列化流\对象
+  > 序列化流\对象可以把java中的对象写入到本地文件中
+  #### (1)构造方法
+  - public ObjectOutputStream(OutputStream out):把基本流包装成高级流
+  #### (2)成员方法
+  - public final void writeObject(Object obj):把对象序列化到文件中
+  ```java
+    public class Student implement{}
+    Student s1 = new Student("lisa",18);
+    ObjectOutputStream oos = new ObjectOutputStream( new FileOutStream(""))
+    oos.writeObject(stu);
+    oos.close();
+  ```
+  ### 6.2 反序列化流、对象操作输入流
+  #### (1)构造方法
+  - public ObjectInputStream(InputStream out)
+  #### (2)成员方法
+  - public Object readObject():把序列化到本地文件中的对象，读取到程序中
 ----
+## 七、打印流
+  ### 7.1 PrintStream字节打印流
+  #### (1)构造方法
+  - public PrintStream(OutputStream/File/String)
+  - public PrintStream(String fileName, charset charset)
+  - public PrintStream(Outstream out, boolean autoFlush)
+  - public PrintStream(Outstream out, boolean autoFlush, String encoding)
+  #### (2)成员方法
+  - public void write(int b):将指定的字节写出
+  - public void println()：打印任意数据，自动刷新，自动换行
+  - public void print()
+  - public void printf(String format, Object... args)
+
+  ```java
+    PrintStream ps = new PrintStream("")
+    ps.printf("")
+    PrintStream ps = System.out;
+    ps.println("")
+  ```
+  ### 7.2 PrintWriter字符打印流
+  #### (1)构造方法
+  - public PrintWriter(Write/File/String)
+  - public PrintWriter(String fileName, CHarset charset)
+  - public PrintWriter(Write, boolean autoFlush)
+  - public PrintWriter(Write out, boolean autoFlus, String encoding)
+  #### (2)成员方法
+  -  public void write(int b):将指定的字节写出
+  - public void println()：打印任意数据，自动刷新，自动换行
+  - public void print()
+  - public void printf(String format, Object... args)
+---
+## 八、压缩流、解压缩流
+  ### 8.1 ZipInputStream
+  
+## 九、案例
 ```java
 // 复制文件（字节流 + 缓冲 + try-with-resources）
 try (var in  = new BufferedInputStream(new FileInputStream("src.jpg"));
