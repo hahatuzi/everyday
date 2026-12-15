@@ -234,7 +234,7 @@ server {
     # 静态资源强缓存
     location /assets {
         expires 1y;
-        add_header Cache-Control "public, immutable";
+        add_header Cache-Control "public,max-age=31536000, immutable";
     }
 
     # 安全头
