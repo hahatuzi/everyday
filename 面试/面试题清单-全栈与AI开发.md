@@ -81,16 +81,7 @@
 
 ## 五、AI 大模型基础（必背概念题）
 
-1. ★ 什么是 Token？中文大概 1 汉字 ≈ ? 个 token？上下文窗口超了怎么办？
-2. ★ 什么是幻觉(hallucination)？怎么缓解？（提示约束 + RAG + 温度调低 + 后校验）
-3. ★ 温度(temperature)/top_p 的作用？
-4. ★ System Prompt 与 User Prompt 的区别？如何防注入？
-5. ★ Function Calling / 工具调用的原理？函数描述怎么写模型才能准确调用？
-6. Prompt 工程常用技巧？（few-shot、CoT、结构化输出、角色扮演）
-7. ▲ 为什么模型会有上下文长度限制？（注意力计算复杂度）
-8. ▲ Transformer 大概结构？自注意力在干嘛？（能讲 3 分钟即可）
-9. ▲ 微调(Fine-tune) vs RAG vs Prompt 工程如何选择？
-10. 你知道哪些主流模型与国产模型？（DeepSeek/GLM/Qwen…各有什么特点）
+
 
 ---
 

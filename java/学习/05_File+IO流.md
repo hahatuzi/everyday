@@ -293,7 +293,26 @@
 ---
 ## 八、压缩流、解压缩流
   ### 8.1 ZipInputStream
-  
+  ### 8.2 压缩单个文件
+  ### 8.3 压缩文件夹
+
+## 九、Commons-IO
+FileUtils类
+static void copyFile(File srcFile, File destFile)
+static void copyDirectory(File srcDir, File destDir)
+static void copyDirectoryToDirectory (File srcDir, File destDir)
+static void deleteDirectory(File directory)
+static void cleanDirectory(File directory)
+static String readFileToString(File file, Charset encoding)
+static void write(File file, CharSequence data, String encoding)
+
+Ioutils类
+public static int copy(InputStream input, OutputStream output)
+public static int copylarge(Reader input, Writer output)
+public static String readLines(Reader input)
+public static void write(String data, Outputstream ouput)
+复制文件复制大文件读取数据写出数据
+## 十、Hutool
 ## 九、案例
 ```java
 // 复制文件（字节流 + 缓冲 + try-with-resources）
