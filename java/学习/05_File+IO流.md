@@ -292,42 +292,114 @@
   - public void printf(String format, Object... args)
 ---
 ## 八、压缩流、解压缩流
+ > 解压缩流为读取压缩包中的文件，属于InputStream。压缩流属于OutputStream
   ### 8.1 ZipInputStream
+  ### 8.2 ZipOutputStream
+  ```java
+    package a04generator;
+
+    import java.io.*;
+    import java.util.zip.ZipEntry;
+    import java.util.zip.ZipInputStream;
+    import java.util.zip.ZipOutputStream;
+
+    public class ZipStreamDemo1 {
+        public static void main(String[] args) throws IOException {
+            // 创建File对象表示要压缩的文件
+            File src = new File("D://wch//test.doc");
+            // 创建File对象表示压缩包的位置
+            File dest = new File("D://wch//");
+            toZip(src, dest);
+        }
+        // 解压：
+       public static void unzip(File src, File dest){
+          // 创建解压流用来读取压缩包中的数据
+          ZipInputStream zip = new ZipInputStream(new FileInputStream(src));
+          // 获取压缩包中的每一个zip entry对象
+          ZipEntry entry = zip.getNextEntry();
+          while ((entry = zip.getNextEntry()) != null) {
+            System.out.println(entry);
+            if (entry.isDirectory()) {
+              File file= new File(dest, entry.toString());
+              file.mkdirs();
+            } else {
+                FileOutputStream fos = new FileOutputStream(new File(dest, entry.toString()));
+              int b;
+              while((b = zip.read()) != -1){
+                // 写入
+                fos.write(b);
+              }
+              fos.close();
+              zip.closeEntry();
+            }
+          }
+        }
+        public static void toZip(File src, File dest) throws IOException {
+            // 创建压缩流关联压缩包
+            ZipOutputStream zos = new ZipOutputStream( new FileOutputStream(dest));
+            // 创建ZipEntry对象，表示压缩包里面的每一个文件和文件夹
+            ZipEntry entry = new ZipEntry("test.txt");
+            // 把ZipEntry对象放到压缩包中
+            zos.putNextEntry(entry);
+            FileInputStream fis = new FileInputStream(src);
+            int b;
+            while((b = fis.read()) != -1){
+                zos.write(b);
+            }
+            zos.closeEntry();
+            zos.close();
+        }
+    }
+  ```
   ### 8.2 压缩单个文件
+  ```java
+    public class ZipStreamDemo1 {
+        public static void main(String[] args) throws IOException {
+            // 创建File对象表示要压缩的文件
+            File src = new File("D://wch//test.doc");
+            // 创建File对象表示压缩包的位置
+            File dest = new File("D://wch//");
+            toZip(src, dest);
+        }
+        public static void toZip(File src, File dest) throws IOException {
+            // 创建压缩流关联压缩包
+            ZipOutputStream zos = new ZipOutputStream( new FileOutputStream(dest));
+            // 创建ZipEntry对象，表示压缩包里面的每一个文件和文件夹
+            ZipEntry entry = new ZipEntry("test.txt");
+            // 把ZipEntry对象放到压缩包中
+            zos.putNextEntry(entry);
+            FileInputStream fis = new FileInputStream(src);
+            int b;
+            while((b = fis.read()) != -1){
+                zos.write(b);
+            }
+            zos.closeEntry();
+            zos.close();
+        }
+    }
+  ```
   ### 8.3 压缩文件夹
 
 ## 九、Commons-IO
-FileUtils类
-static void copyFile(File srcFile, File destFile)
-static void copyDirectory(File srcDir, File destDir)
-static void copyDirectoryToDirectory (File srcDir, File destDir)
-static void deleteDirectory(File directory)
-static void cleanDirectory(File directory)
-static String readFileToString(File file, Charset encoding)
-static void write(File file, CharSequence data, String encoding)
+### 9.1 FileUtils类(文件、文件夹类)
+- static void copyFile(File srcFile, File destFile)
+- static void copyDirectory(File srcDir, File destDir)
+- static void copyDirectoryToDirectory (File srcDir, File destDir)
+- static void deleteDirectory(File directory)
+- static void cleanDirectory(File directory)
+- static String readFileToString(File file, Charset encoding)
+- static void write(File file, CharSequence data, String encoding)
 
-Ioutils类
-public static int copy(InputStream input, OutputStream output)
-public static int copylarge(Reader input, Writer output)
-public static String readLines(Reader input)
-public static void write(String data, Outputstream ouput)
-复制文件复制大文件读取数据写出数据
-## 十、Hutool
-## 九、案例
-```java
-// 复制文件（字节流 + 缓冲 + try-with-resources）
-try (var in  = new BufferedInputStream(new FileInputStream("src.jpg"));
-     var out = new BufferedOutputStream(new FileOutputStream("copy.jpg"))) {
-    byte[] buf = new byte[8192];
-    int len;
-    while ((len = in.read(buf)) != -1) out.write(buf, 0, len);
-}
-
-// 按行读取文本
-try (BufferedReader br = Files.newBufferedReader(Path.of("a.txt"))) {
-    String line;
-    while ((line = br.readLine()) != null) System.out.println(line);
-}
-```
-
-> 读写文本建议明确指定 **UTF-8**，避免乱码。
+### 9.2 IOUtils类(流相关)
+- public static int copy(InputStream input, OutputStream output)复制文件
+- public static int copylarge(Reader input, Writer output)复制大文件
+- public static String readLines(Reader input)读取数据
+- public static void write(String data, Outputstream ouput)写出数据
+## 十、Hutool工具包
+- IOUtils
+- FileUtil
+  - file:FileUtil.file("D:\\","aa","bb")
+  - touch:根据参数创建文件，FileUtil.touch(file)
+- FileTypeUtil
+- WatchMonitor
+- 
