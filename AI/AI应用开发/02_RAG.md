@@ -415,6 +415,12 @@
        print(res)
    ```
 ---
+## 五、RAG的评估调优
+  ### 5.1 RAG评估的三大标准
+  > RAG 评估指标：Recall@k、答案忠实度、Context Precision / Recall
+  - (1)问题 → 检索上下文之间：Context Relevance:系统检索到的上下文是否紧密围绕用户的问题展开？是否包含了解答问题需要的关键信息？
+  - (2)检索上下文 →  LLM生成答案：Faithfulness:生成的答案与给定上下文context之间的事实一致性
+  - (3)LLM生成答案 →  问题
 ## 三、RAG项目搭建
   ### 3.1 步骤
   - 创建项目及虚拟环境
@@ -443,6 +449,35 @@
 |  可解释性   |       生成过程比较难追溯   |                检索来源透明，用户可查看来源           |
 |    定制化  |        无法满足特定需求    |                可以对特定领域进行定制化检索系统        |
 |  数据隐私  |           从云端检索      |   允许在本地私有化数据源上检索，避免了敏感数据上传到云端  |
+
+## 四、RAG学习复习线路
+> RAG（检索增强生成）的学习内容可以按“基础 → 核心链路 → 评估调优 → 进阶 → 工程化”来组织：
+  ### 4.1 基础能力
+    - 大模型基础：Token、上下文窗口、Transformer、Embedding 的基本概念
+    - Prompt 工程：指令设计、Few-shot、输出格式约束
+    - 至少会调用一种 LLM API（OpenAI / 通义 / 本地模型如 Llama）
+  ### 4.2 检索侧（最核心）
+    - 文档处理：PDF/Word/HTML 解析、清洗、增量更新
+    - 切块（Chunking）：按长度、段落、语义切分，重叠窗口，父子块
+    - 向量化：Embedding 模型选择与调用（如 BGE、OpenAI embeddings）
+    - 向量存储：FAISS、Chroma、Milvus、Qdrant、pgvector；相似度度量（余弦、内积）
+    - 检索策略：Top-k、元数据过滤、混合检索（BM25 + 向量）
+    - 重排序（Rerank）：bge-reranker、Cohere Rerank，提升精度
+  ### 4.3 生成侧
+    - 把检索结果拼进 Prompt 的模板设计
+    - 控制幻觉：要求基于上下文回答、给出处、无法回答时拒答
+    - 多轮场景：Query 改写、指代消解、对话历史管理
+  ### 4.4 评估与调优
+    - 检索指标：Recall@k、MRR、NDCG
+    - 生成指标：忠实度、答案相关性（可用 RAGAS 等框架）
+    - 构建评测集、Bad case 分析、参数调优（chunk 大小、top-k、阈值）
+  ### 4.5 进阶方向
+    - 结构化数据 / 表格 / 多模态 RAG
+    - GraphRAG、Agentic RAG、Self-RAG
+    - 长上下文模型与 RAG 的取舍
+  ### 4.6 工程化
+    - 用 LangChain / LlamaIndex 快速搭建，再逐步理解底层自己实现
+    - 缓存、权限控制、监控、延迟与成本优化
 
 ## LlamaIndex和LangChain的区别
 ## 一、基础
