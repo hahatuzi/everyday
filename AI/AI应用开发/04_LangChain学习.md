@@ -85,7 +85,7 @@
     - **系统消息**：{"system":"user","content":""}或者SystemMessage
     - **用户消息**：{"role":"user","content":""}或者HumanMessage
     - **助手消息**：{"role":"assistant","content":"","tool_calls":[]}或者AIMessage
-    - **工具调用消息**：{"role":"tool","content":"", "tool_call_id":""}或者ToolMessage
+    - **工具调用消息**：{"role":"tool","content":"", "tool_call_id":""}或者ToolMessage,tool_call_id和AIMessage对应
   - (3)消息格式：
     - **JSON格式**：{"system":"user","content":""}
     - **对象格式**：SystemMessage(content="你是一个聪明的助手")
@@ -302,6 +302,19 @@
       "history": [("human", " 5 +2 =7?"),("ai","5 +2 =7")],
       "question": "结果再乘以4呢？"
     })
+  ```
+  ### 3.7 Context Window管理
+  - trim_messages:智能修剪
+  ```py
+    from langchain_core.messages import trim_messages
+    trimmed_messages = trim_messages(
+      messages,
+      max_tokens = 1000,
+      token_counter = token_counter,
+      allowed_roles = ["system","human","ai"],
+      priority_score=priority_score,
+      include_system=true
+    )
   ```
 ---
 ## 四、Runnable知识点
