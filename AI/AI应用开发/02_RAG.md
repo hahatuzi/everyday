@@ -59,15 +59,22 @@
   - RAG-Fusion:基于RRF算法对多个查询结果进行打分重排
   - 上下文增强检索：检索相关文档及上一个和下一个
   - CCH标题、摘要：为每一个chunk加上标题、摘要
+  - small to big:摘要检索\子问题检索\句子窗口检索
+  - 多路召回
+    - 改进检索算法：知识图谱：利用知识图谱中的语义信息和实体信息,增强对查询和文档的理解，提升召回的相关性
+    - 引入重排序
+    - 混合检索：结合向量检索和关键词检索的优势，通过重排序模型对结果进行归一化处理，提升召回质量
+  - Rerank: 初步检索→文档评分→重新排序→内容选择（对初步检索结果进行第二轮筛选，得到更精准的结果）
+    - bge-reranker
+    - Cohere Rerank
   - 查询转换技术
     - (1)查询重写
     - (2)回退提问
     - (3)子查询拆解
-  - 重排序ReRanking:对初步检索结果进行第二轮筛选，得到更精准的结果
-    - 初步检索→文档评分→重新排序→内容选择
   #### (4)生成阶段
-  - RAFT：对LLM进行RAG微调
+  - RAFT：结合了RAG+SFT（监督微调），训练模型识别并忽略那些不能帮助回答问题的干扰文档，只关注和引用相关的文档。基于微调的方法通过学习来实现记忆输入文档或者回答联系题不参考文档对LLM进行RAG微调
   - 基于问题生成的RAG:为每一个chunk生成相关性的问题
+  - refine模式
   - 
 ----
   ### 1.6 向量
@@ -121,6 +128,9 @@
     )
     document = loader.load()
     print(document)
+    loader = Docx2txtLoader("")
+    docs = loader.load()
+    print(docs)
   ```
   ### 2.4 PyPDFLoader和minerU
   > 先下载PyPDFLoader的依赖Pypdf,pip install pypdf
@@ -132,13 +142,14 @@
       file_path="./data/pdf1.pdf",
       extraction_mode = "plain"
     )
+    # loader = PyMuPDFLoader("")
     doc = loader.looad()
     print(doc)
     i = 0
     for doc in loader.lazy_load():
       i++
   ```
-  ### 2.5 加载word
+  ### 2.5 docx文件：文档加载器
   ```py
     from langchain_community.document_loaders import UnstructuredWordDocumentLoader
     loader = UnstructuredWordDocumentLoader(
@@ -148,10 +159,17 @@
     )
     docs = loader.load()
   ```
+  ### 2.6 网页加载器
+  ```py
+    web_path = "xxx.html"
+    loader = WebBaseLoader( web_path = [web_path], bs_kwargs = dict(parse_only = bs4.SoupStrainer(class_="main_left", "title")))
+    docs = loader.load()
+  ```
 ---
-## 三、文档切分器
+## 三、文档分块
+> 拒绝静态切分，转向动态，语义化，多粒度的分块策略
   ### 3.1 常见的分块策略
-  - **固定长度分块**(固定长度，递归字符，按句分块)
+  - **固定长度分块**(根据句子分割（句子段落，一个句子，一个chunk），固定长度，递归字符)
   - **语义分块**(MarkDown,html),统一转换为MD文档，然后使用small 2 big转化。对话轮次语义/主题(向量相似度，LDA主题模型)
   - **层级分块**
 ---
@@ -188,7 +206,7 @@
         print(chunk)
         print("="*20)
   ```
-  ### 3.4 RecursiveCharacterTextSplitter
+  ### 3.4 RecursiveCharacterTextSplitter⭐⭐⭐⭐⭐
   > 按照separators和chunk_size递归下探 → 小块进入good_splits → 回溯时顺序合并为chunk  → 保留overlap,继续生成后续chunk
   ```py
     from langchain_community.document_loaders import TextLoader
@@ -198,7 +216,7 @@
       splitter = RecursiveCharacterTextSplitter(
         chunk_size=500,#分段的最大字符数
         chunk_overlap=50,#分段之间允许重叠字符数
-        separators=["\n\n","\n","。","!"]
+        separators=["\n\n","\n","。","!",""]#最后一个""是兜底切
       )
       split_docs = splitter.split_documents(docs)
       for doc in split_docs:
@@ -208,6 +226,22 @@
   ```
   ### 3.5 TokenTextSplitter
   ### 3.6 SemanticChunker:语义分块
+  ```py
+    
+  ```
+  ### 3.7 按照句子分块⭐⭐⭐⭐⭐
+  ```py
+    def sentence_splitter(text_input):
+    sentences = re.split(r"[。，？！.?!]", text_input)
+    chunks = [sentence + (punctuation if punctuation else "") for sentence , punctuation in zip(sentences[::2], sentences[1::2])]
+    for i, chunk in enumerate(chunks):
+      print(f"块 {i+1}： {len(chunk)}: {chunk}")
+  ```
+  ### 3.8 markdown切分⭐⭐⭐⭐⭐
+  ### 3.9 对话切分
+  ```py
+    
+  ```
 ---
 ## 四、Embedding向量化
   > Embedding向量就是一长串数字。比如[0.23,0.56,0.78]有多少个数字就是多少维。
@@ -340,7 +374,9 @@
     ids = vectorstore.add_documents(chunks)
     print(f"存入了{len(ids)}条向量")
     #===== Step 4:检索 =====
-    results = vectorstore.similarity_search("年假有多少天?",k=3)results_with_score = vectorstore.similarity_search_with_score("年假有多少天? ", k=3)mmr_results = vectorstore.max_marginal_relevance_search("公司]政策", k=3, fetch_k=15)
+    results = vectorstore.similarity_search("年假有多少天?",k=3)
+    results_with_score = vectorstore.similarity_search_with_score("年假有多少天? ", k=3)
+    mmr_results = vectorstore.max_marginal_relevance_search("公司]政策", k=3, fetch_k=15)
     #Chroma默认分数是L2距离，越低越相似for doc, score in results_with_score:
     print(f"L2距离: {score:.4f} | {doc.page_content[:60]}...")
   ```
@@ -415,12 +451,19 @@
        print(res)
    ```
 ---
-## 五、RAG的评估调优
-  ### 5.1 RAG评估的三大标准
+## 五、召回与重排
+  ### 5.1 召回的局限性
+  > 召回数量庞大时信息混杂，夹杂广告和推广内容，包含大量无关片段。比如用户提问方向盘坏了怎么办？召回结果：方向盘是指汽车的关键部分，它用来控制方向。
+  ### 5.2 重排
+  - Cross Encoder模型：对召回结果进行逐字对比
+## 六、RAG的评估调优
+  ### 6.1 RAG评估的三大标准
   > RAG 评估指标：Recall@k、答案忠实度、Context Precision / Recall
-  - (1)问题 → 检索上下文之间：Context Relevance:系统检索到的上下文是否紧密围绕用户的问题展开？是否包含了解答问题需要的关键信息？
-  - (2)检索上下文 →  LLM生成答案：Faithfulness:生成的答案与给定上下文context之间的事实一致性
-  - (3)LLM生成答案 →  问题
+  - (1)问题 → 检索上下文之间：**Context Relevance上下文联系性**:系统检索到的上下文是否紧密围绕用户的问题展开？是否包含了解答问题需要的关键信息？
+  - (2)检索上下文 →  LLM生成答案：**Faithfulness忠实性**:生成的答案与给定上下文context之间的事实一致性
+  - (3)LLM生成答案 →  问题:**Answer Relevance答案相关性**:关注答案是否直接回答了问题，答案是否完整，是否包含冗余信息
+  ### 6.2 RAG评估三大步骤
+  构建评估数据集 → 评估指标 → 执行评估
 ## 三、RAG项目搭建
   ### 3.1 步骤
   - 创建项目及虚拟环境
@@ -453,20 +496,23 @@
 ## 四、RAG学习复习线路
 > RAG（检索增强生成）的学习内容可以按“基础 → 核心链路 → 评估调优 → 进阶 → 工程化”来组织：
   ### 4.1 基础能力
-    - 大模型基础：Token、上下文窗口、Transformer、Embedding 的基本概念
+    - 大模型基础：Token、上下文窗口、幻觉、Transformer、Embedding 的基本概念
     - Prompt 工程：指令设计、Few-shot、输出格式约束
     - 至少会调用一种 LLM API（OpenAI / 通义 / 本地模型如 Llama）
   ### 4.2 检索侧（最核心）
-    - 文档处理：PDF/Word/HTML 解析、清洗、增量更新
+    - Query 处理：查询改写、查询扩展、多轮上下文理解、路由（按问题分到不同知识库）
+    - 文档处理：PDF/Word/HTML 解析、清洗、增量更新,脏数据清洗、去重、权限元数据打标
     - 切块（Chunking）：按长度、段落、语义切分，重叠窗口，父子块
     - 向量化：Embedding 模型选择与调用（如 BGE、OpenAI embeddings）
     - 向量存储：FAISS、Chroma、Milvus、Qdrant、pgvector；相似度度量（余弦、内积）
+    - 召回策略：向量召回、BM25 关键词召回、**混合检索 + RRF 融合**、元数据过滤
     - 检索策略：Top-k、元数据过滤、混合检索（BM25 + 向量）
     - 重排序（Rerank）：bge-reranker、Cohere Rerank，提升精度
   ### 4.3 生成侧
-    - 把检索结果拼进 Prompt 的模板设计
-    - 控制幻觉：要求基于上下文回答、给出处、无法回答时拒答
-    - 多轮场景：Query 改写、指代消解、对话历史管理
+  - 1. **上下文组装**：把召回片段 + 用户问题 + 系统提示词拼接，控制总 token
+  - 2. **Prompt设计**：把检索结果拼进 Prompt 的模板设计，要求引用原文、禁止编造、输出溯源引用、拒绝不在知识库的问题
+  - 3. **控制幻觉**：要求基于上下文回答、给出处、无法回答时拒答
+  - 4. **多轮对话**：Query 改写、指代消解、对话历史管理
   ### 4.4 评估与调优
     - 检索指标：Recall@k、MRR、NDCG
     - 生成指标：忠实度、答案相关性（可用 RAGAS 等框架）
@@ -479,6 +525,15 @@
     - 用 LangChain / LlamaIndex 快速搭建，再逐步理解底层自己实现
     - 缓存、权限控制、监控、延迟与成本优化
 
+## Graph RAG
+  > 使用知识图谱来处理复杂信息。目前大多数RAG使用矢量相似性作为搜索技术，称为基线RAG。基线RAG都是找“词”，找“意”，而Graph RAG是找“关系”
+  ### 构建知识图谱
+  - 实体节Entity:信息
+  - 关系：节点之间的连线关系
+  - 属性
+  - LPG：标签属性图
+  ### Global Query:全局查询
+  ### Local Query:本地查询
 ## LlamaIndex和LangChain的区别
 ## 一、基础
 ## 二、进阶

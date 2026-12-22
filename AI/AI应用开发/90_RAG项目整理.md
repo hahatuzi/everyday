@@ -43,3 +43,35 @@ BV1oasJzbEw7 打完整主线，尤其别跳过第 8 章的 Ragas 评估；
 BV1otokBpENn 补 LangChain 工程化、对话记忆和 PDF 表格处理；
 BV1javhBvEUs 最后补语义分块、HyDE、混合检索、重排序和多模态。
 如果你更想要“带 Web 页面、能直接写到简历上的完整项目”，黑马这套可以作为备选补充：https://www.bilibili.com/video/BV1yjz5BLEoY/（67 集，含文本上传服务、知识库更新、离线/在线流程、聊天页面），但它基本不讲评估和重排序，所以没进前三。
+
+1. 武哥聊编程｜AI Agentic RAG 高级企业知识库平台（五阶段全覆盖）
+链接：https://www.bilibili.com/video/BV1oFbN6UEc5/ 规模：约 68 分钟（单集完整项目，属于其"AI 高级项目实战库"合集）
+
+为什么最符合：这是唯一一个把面试官看重的五项工作全部产品化的项目，逐条对得上：
+
+数据工程：父子分块、元数据过滤、PDF/Word/Excel/扫描件 OCR 解析，片段可人工修正
+检索生成：向量+BM25+RRF 混合检索、Rerank 重排、查询改写（多查询/指代消解/HyDE）、父块回填、引用溯源
+评估调优：LLM-as-judge 四指标（Context Recall / Context Precision / Faithfulness / Answer Relevancy）+ 召回调试台，同一批问题跑基线纯向量 0.7988 → 完整策略 0.9616，有策略对比看板——这正是"用数据证明优化、不靠我觉得变好了"
+工程化：FastAPI+Uvicorn+Tortoise ORM+Vue3+ECharts，SSE 流式、MySQL+PGVector、登录权限、Agent 执行时间线可视化
+评测集：手工录入 / 文档自动生成 / 点踩沉淀三种方式，带来源片段
+我要是面试官，看到这个项目的简历会直接展开问。它是"地狱难度"，也是这五个里最该优先看的。
+
+2. 雷哥AI｜Qwen3-8b 从零搭建本地 RAG 全流程（补数据工程 + 本地化工程）
+链接：https://www.bilibili.com/video/BV1ch7WzwE5z 规模：约 20 分钟（单集）
+
+内容证据（简介时间轴逐段核对）：架构介绍 → pgvector → qwen3-8b → embedding → 建表 → MinerU 解析 → 服务器端代码 → 前端代码 → 测试，还专门讲"数据扩展对模型准确度的影响"。一条线走完文档解析→向量化→入库→服务→前端→测试，且全本地化（Ollama 推理，数据不出域）。适合补"数据工程"和"工程化落地"这两环，尤其想讲清私有化部署的。
+
+3. 沧海九粟｜RAG From Scratch 中文版（补检索生成 + 调优手段）
+链接：https://www.bilibili.com/video/BV1dm41127jc/ 规模：5 集合集，每集约 30 分钟
+
+内容证据（合集分集核对）：① RAG 概览 ② 优化原始提问 ③ 路由和高级查询 ④ 丰富索引结构 ⑤ 重排序上下文。它逐集讲的正是面试官追问的"Query 改写、路由、索引结构、Re-ranker"这些调优手段，且配可运行代码（GitHub 搜 limouren2000/llms-dev-study 的 llms-3 目录，有修正过包版本的可跑版）。补"检索与生成"环节的理论+代码深度最合适。
+
+4. java1234官方｜Spring AI 2.0 的 RAG 企业内部知识库问答系统（补需求→上线闭环）
+链接：https://www.bilibili.com/video/BV1Tj5v6JEtW/ 规模：5 讲 / 约 58 分钟
+
+内容证据（分P核对）：第1讲需求分析与项目演示 → 第2讲建 SpringBoot4 后端 → 第3讲建 Vue3 前端 → 第4讲用 Cursor 规划方案 → 第5讲用 Cursor Agent 修 bug 完善功能。技术栈 SpringBoot4 + Spring AI 2.0 + Vue3 + Ollama(qwen3:4b + qwen3-embedding:4b)。它完整呈现了"从需求到可运行系统"的闭环，适合 Java 背景补"需求定义 + 工程化"这一环。
+
+5. AI开发者-就爱瞎鼓捣｜一次搞懂 RAG 评估：LangChain / LlamaIndex / RAGAS（补评估专项）
+链接：https://www.bilibili.com/video/BV1aZ421W7DB/ 规模：约 9 分钟（单集，属 RAG-LangChain 合集）
+
+内容证据：这集专门讲三个权威评估框架和两个理解评估指标的视角；同合集还配了《如何使用 LangSmith 创建测试数据以及对 RAG 评估》（BV1qU411o73N）。它解决的是面试官最看重、但多数项目视频最跳过的一环——评测集怎么建、忠实度/相关度/召回怎么测。单独看它不算"做项目"，但作为第 1 个项目的评估模块补丁最合适。
