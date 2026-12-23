@@ -53,7 +53,7 @@
 - endswith
 - istrip(str)
 - rstrip(str)去掉右边的str字符
-- strip(str)去掉左右两边的srt字符
+- strip(str)去掉左右两边的str字符
 - find
 - upper,lower,swapcase,capitalize,title
 ## 五、列表list操作
