@@ -161,3 +161,15 @@
     print(f'{err}')
       print(trackback.format_exc())
   ```
+## 十四、python内置字典json转化库
+  > json.dumps(字典或者列表，ensure_ascill = False):将python数据结构字典或者列表转化成Json字符串
+  > json.loads(json字符串):将json字符串转化为python数据结构
+  ```python
+      import json
+      d = {
+        "name":'lisa'
+      }
+      print(json.dumps(d, ensure_ascii = False)) # {"name": "lisa"}
+      json_str = '{"name":"lisa"}'
+      print(json.loads(json_str)) # {'name': 'lisa'}
+  ```
