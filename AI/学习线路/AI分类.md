@@ -208,3 +208,26 @@ ML 工程师的核心工作：                     Agent 工程师的核心工�
           │              │              │
     不需要 ML/DL     需要了解 ML      需要精通 ML/DL
 ```
+
+
+  基础层（必备）
+  ├── NumPy(数值计算基础) / Pandas(数据处理核心)
+  ├── 线性代数 + 概率统计
+  └── 微积分基础
+
+  机器学习层
+  ├── Scikit-learn（分类/回归/聚类）
+  ├── 特征工程
+  └── 模型评估与调参
+
+  深度学习层
+  ├── PyTorch（首选）/ TensorFlow
+  ├── CNN / RNN / Transformer
+  └── 训练/推理/部署
+
+  大模型/LLM 层（2026 最热）
+  ├── LangChain / LlamaIndex
+  ├── RAG（检索增强生成）
+  ├── Prompt Engineering
+  ├── LoRA/QLoRA 微调
+  └── Agent 开发
