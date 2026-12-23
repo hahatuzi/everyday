@@ -1,5 +1,5 @@
 ## 掌柜智库
-
+[!视频地址]https://www.bilibili.com/video/BV1GjMw6UEZ4/?spm_id_from=333.788.player.switch&vd_source=38bfdc0422e130e7437cc395020dbdd6&p=19
 ## 目录
 
 ## 一、项目概述
