@@ -24,7 +24,11 @@
         ↓
 【能力组件层】
     ├─ RAG 套件（RAG：可以是 Agent 的一个**工具**（Agentic RAG）；也可以独立跑固定流水线（Naive RAG，不属于 Agent））
-    │  ├─ 文档摄入：LlamaParse、Unstructured、PaddleOCR
+    │  ├─ 文档摄入
+    |  |  ├─ LlamaParse:LlamaIndex 官方文档解析，复杂 PDF 效果好。
+    |  |  ├─ Unstructured:Python，解析 PDF、Word、PPT、Markdown，自动分块。
+    |  |  ├─ **PDFPlumber、PyMuPDF**：PDF 文本提取。
+    |  |  └─ **OCR 方案**：PaddleOCR、Tesseract、阿里云 OCR，扫描件、图片文档
     │  ├─ 检索：Hybrid 混合检索、Query改写、重排、Parent-Doc、GraphRAG
     │  └─ 区分：Naive RAG（固定流水线） / Advanced RAG / Agentic RAG：把检索封装成工具，供给 Agent 编排层调用
     ├─ 工具能力：Function Calling、Text2SQL、业务接口调用,Function Calling是底层能力，Agent 依靠它调用工具
@@ -55,8 +59,11 @@
     └─ 消息队列：Kafka / RocketMQ（异步文档解析、批量向量化）
         ↓
 【评估 + 可观测 + 安全治理层】
-    ├─ 评估：Ragas、DeepEval、LangSmith
-    ├─ 链路监控：Langfuse、OpenTelemetry + Prometheus + Grafana
+    ├─ 评估
+    │  ├─ **Ragas**：RAG 评估套件，召回、忠实度、答案相关性。
+    │  ├─ **DeepEval**：幻觉检测、事实一致性、自动评测。
+    │  └─ **LangSmith**：集调试、追踪、评估、Prompt 版本管理。
+    ├─ 链路监控：Langfuse(开源可观测，替代自建日志，支持 LLM 耗时、Token、成本统计)、OpenTelemetry + Prometheus + Grafana
     ├─ 安全防护：提示注入防护、内容审核、数据脱敏、知识库权限隔离
     └─ 成本管控：Token 统计、模型分级路由、缓存策略
         ↓
