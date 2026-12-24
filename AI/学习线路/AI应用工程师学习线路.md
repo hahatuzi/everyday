@@ -4,15 +4,15 @@
 └─ 业务后端：业务接口、多租户、鉴权、业务表单、任务管理
         ↓
 【Agent 编排层（Agent Harness 所在层）】⭐ 重点
-    核心：Agent、图编排（LangGraph / Spring AI Graph）、ReAct 循环、工具路由、记忆、规划、校验、状态流转、分支、循环、子Agent调度。LangGraph、Spring AI Graph 本身就是 Agent Harness；独立开源 Agent Harness 属于加分。
+    核心：Agent、图编排（LangGraph / Spring AI Graph）、ReAct 循环、工具路由、记忆、规划、校验、状态流转、分支、循环、子Agent调度。LangGraph、Spring AI Graph 本身就是 Agent Harness；独立开源 Agent Harness 属于加分。**Agent 是 “任务执行者 / 智能体逻辑”；Agent Harness 是承载、运行、管控 Agent 的调度底座（运行环境）**
     ├─ Java 栈
-    │  ├─ Spring AI
+    │  ├─ **Spring AI**
     |  |  ├─ ChatClient、`@Tool` 工具调用、Advisor 链路、向量存储抽象、结构化输出；
     |  |  ├─ 新版 Graph Agent：图式编排，对标 LangGraph
     |  |  └─ 模型抽象：OpenAI 兼容、DeepSeek、通义、本地模型统一接入。
     │  └─ LangChain4j：Java 版 LangChain，很多老 AI 项目在用，工具、RAG、记忆封装齐全。
     ├─ Python 栈（原型、调研、数据链路、Agent 复杂编排）
-    │  ├─ LangChain
+    │  ├─ **LangChain**
     |  |  ├─ 模块：Chain、Retrievers、Memory、Tools、Callbacks
     |  |  ├─ 进阶：LangGraph（图编排、循环 Agent、多 Agent 状态流转，Agentic RAG 主力）
     |  |  └─ 配套：LangSmith（观测、评估、Prompt 调试，非常重要）
@@ -26,10 +26,11 @@
     ├─ RAG 套件（RAG：可以是 Agent 的一个**工具**（Agentic RAG）；也可以独立跑固定流水线（Naive RAG，不属于 Agent））
     │  ├─ 文档摄入
     |  |  ├─ LlamaParse:LlamaIndex 官方文档解析，复杂 PDF 效果好。
-    |  |  ├─ Unstructured:Python，解析 PDF、Word、PPT、Markdown，自动分块。
+    |  |  ├─ MinerU:负责把PDF、扫描件图片、Word、PPT、Excel、OFD、EPUB 等多种复杂文档转为结构化 Markdown
+    |  |  ├─ Unstructured:Python，解析 PDF、Word、PPT、Markdown，自动分块。Docling
     |  |  ├─ **PDFPlumber、PyMuPDF**：PDF 文本提取。
     |  |  └─ **OCR 方案**：PaddleOCR、Tesseract、阿里云 OCR，扫描件、图片文档
-    │  ├─ 检索：Hybrid 混合检索、Query改写、重排、Parent-Doc、GraphRAG
+    │  ├─ 检索：Hybrid 混合检索、Query改写、重排、Parent-Doc Retrieval、GraphRAG
     │  └─ 区分：Naive RAG（固定流水线） / Advanced RAG / Agentic RAG：把检索封装成工具，供给 Agent 编排层调用
     ├─ 工具能力：Function Calling、Text2SQL、业务接口调用,Function Calling是底层能力，Agent 依靠它调用工具
     └─ 多模态：图像理解、ASR、TTS
