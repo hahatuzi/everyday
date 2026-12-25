@@ -1,0 +1,274 @@
+## 一、LangGraph入门
+  ### 1.1 基本概念
+  > 图Grapth是由Edge和Node组成的按照特定顺序执行的工作流。输入是state,输出的是加工后的state，所以图就是加工处理state的流水线
+  - **State状态**：整个工作流中流转的数据
+  - **Node节点**：工作流中的关键 工作步骤，用函数来定义，主要任务是加工处理State中的数据
+  - **Edge边**：把各个节点连接起来的路径，是控制工作流走向的关键
+  ### 1.2 节点Node
+  > 节点是图的执行单元，用来加工数据，多数情况下节点就是一个Python函数
+  ```py
+    def my_node(state:State) -> dict :
+      # c从state读取数据，执行计算逻辑（可以调用LLM,工具，数据库等）
+      return {"age":new_age}
+  ```
+  ### 1.3 自定义Reducer
+  ```py
+    def add_reducer(old, new):
+      return old + new
+    class CustomReducerState(TypeDict):
+      count: int
+      nodes: Annotated[list[str], add_reducer]
+  ```
+  ### 1.4 边
+  > 边可以定义图中节点的执行顺序，连接节点，形成图
+  - normal edge:串行和并行
+  - conditional edge
+  ### 1.5 工具调用
+  - 工具节点获取AIMessage中的tool_calling信息，根据工具名寻找并调用工具，封装ToolMessage,更新到state的messages中
+  ### 1.6 workflow工作流
+  - 顺序执行
+  - 并行执行
+  - 路由Routing
+  - Orchestrator-worker + send API：编排器-工作者模型。
+  - Evaluator-Optimizer:评估-优化循环
+  - 字体嵌套
+## 二、图的状态(State)管理
+  > 状态的定义实际上是在声明状态的Schema,后者是状态字段的完整描述。官方推荐三种定义Schema的方式：TypedDict(字典),dataclass(注释),Pydantic
+  ### 2.1 三种方式对比
+  - (1)Pydantic对格式要求最严格，如果模型返回的内容不符合结构化Schema的要求。则输出`validationError`
+  - (2)输入字段不匹配
+    - TypeDict将输入字段视为字典的`key`,不匹配时抛出`keyError`异常
+    - dataclass:将输入字段视为类的`属性`,不匹配时抛出`TypeError`异常
+    - Pydantic：对输入字段进行校验，不匹配时抛出`validationError`异常
+  - (3)节点返回字段不匹配：图节点返回的是对于状态的更新，如果返回字段和状态字段不匹配，上述三种Schema定义方式的行为是统一的：状态更新会被忽略
+  ```py
+    # =====================方式一=====================
+    from typing import TypeDict
+
+    # 1.State：定义共享数据结构
+    class SimpleState(TypeDict):
+      name:str
+      greeting:str
+    # =====================方式二=====================
+    from dataclasses import dataclass
+    from typing import Annotated
+
+
+    @dataclass
+    class OverAllState:
+        logs: Annotated[list[str], add]
+        cur_id:str
+
+    def node_1(state: OverAllState) -> OverAllState:
+        pre_id = state.cur_id
+        return OverAllState(
+            logs = state.logs + ['node_1运行完毕'],
+            cur_id = pre_id + ",node_1"
+        )
+    # =====================方式三=====================
+  ```
+  ### 2.2 State Reducer
+  > State Reducer是LangGraph用于合并状态更新的核心机制，在langGraph的stateGraph中，每一个节点可以读取和写入共享状态，而reducer定义了如何将多个节点对同一状态键的更新合并
+  - (1)Reducer的核心特征：
+    - 函数签名：`(value, value) -> value`,接收当前值和更新值，返回合并后的新值
+    - 注解定义：通过`Annotated[Type, reducer_function]`为状态键值指定Reducer
+    - 默认行为：未指定Reducer的状态键使用覆盖策略 
+    ```py
+      def add_reducer(old, new):
+        return old + new
+    ```
+  - (2)将Reducer和状态字段关联：**Annotated[Type, reducer_function]**
+    ```py
+      from typing import TypeDict, Annotated
+      class OverAllState(TypeDict):
+        logs: Annotated[list[str], my_reducer]
+        cur_id: str
+    ```
+  - (3)常用内置Reducer函数
+    - **operator.add**
+    - **langgraph.graph.message.add_messages**
+    ```py
+      from operator import add
+      print(f"{add(1,2) = }")
+
+      from langchain.messages import SystemMessage,HumanMessage,AIMessage
+      from langgraph.graph.message import add_messages
+      left = [
+          SystemMessage(content="你是一个专业的翻译",id = '1'),
+          HumanMessage(content="你好",id = '2'),
+          AIMessage(content="你好,我是一名专业的翻译",id = '3')
+      ]
+
+      right = [
+          HumanMessage(content="我是老师，你是学生",id = '2'),
+          AIMessage(content="好的我知道了",id = '3'),
+          HumanMessage(content="你是谁", id='4'),
+          AIMessage(content="我是学生",id = '5'),
+          HumanMessage(content="你是学生吗", id='1'),
+      ]
+
+      merged = add_messages(left, right)
+      print(merged)
+    ```
+  - (4)默认行为：如果某个state字段没有显示定义Reducer,langgraph会使用默认的状态更新行为，后一次更新会替换前一次 
+  - (5)节点中调用状态
+    - 图节点中读取State
+    - 图节点更新State：如果节点没有返回某个字段，langGraph会保留它的原有状态值，返回了就更新(有reducer和无reducer)
+    - overwrite绕过reducer:告诉langgraph本次状态更新不走该字段原本定义的Reducer,而是直接用新值覆盖状态中的旧值
+  - (6)节点的并行执行
+  ```py
+    from time import sleep
+    from typing import TypedDict, Annotated
+    from operator import add
+    from langgraph.graph import START,END
+    from langgraph.graph import StateGraph
+    from langgraph.types import Overwrite
+
+
+    class OverAllState(TypedDict):
+        logs:Annotated[list[str], add]
+        # 如果出现并行节点同时更新状态，往下游节点传递的时候，必须要有reducer函数
+        cur_id:str
+
+    def node_1(state:OverAllState) -> OverAllState:
+        for k,v in state.items():
+            print(f"1{k}: {v}")
+        return {
+            "logs": ["node_1运行完毕"],
+        }
+
+    def node_2(state:OverAllState) -> OverAllState:
+        for k,v in state.items():
+            print(f"2{k}: {v}")
+        return {
+            "logs": Overwrite(["node_2运行完毕"])
+        }
+
+    def node_3(state:OverAllState) -> OverAllState:
+        # sleep(1)
+        for k,v in state.items():
+            print(f"3{k}: {v}")
+        return {
+            "logs": ["node_3运行完毕"],
+        }
+
+    def node_4(state:OverAllState) -> OverAllState:
+        # sleep(2)
+        for k,v in state.items():
+            print(f"4{k}: {v}")
+        return {
+            "logs": ["node_4运行完毕"],
+        }
+
+    builder = StateGraph(OverAllState)
+
+    builder.add_node("node_1", node_1)
+    builder.add_node("node_2", node_2)
+    builder.add_node("node_3", node_3)
+    builder.add_node("node_4", node_4)
+    builder.add_edge(START, "node_1")
+    builder.add_edge("node_1", "node_2")
+    builder.add_edge("node_2", "node_3")
+    # builder.add_edge("node_2", "node_4")
+    builder.add_edge("node_3", "node_4")
+    builder.add_edge("node_4", END)
+
+    graph = builder.compile()
+    result = graph.invoke({"logs":["START"], "cur_id":"start"})
+    print("="* 30, "-> result <-", "=" * 30)
+    print(result)
+  ```
+  ### 2.3 Multi Schema用法
+  > LangGraph支持一个图中使用多个状态Schema,用于区分图的外部输入，外部输出，内部共享状态以及节点间的临时状态
+  > 常见的状态包括：全局状态，输入状态，输出状态，私有状态
+  - (1)常见状态
+    - **全局状态**：图内部主要是一个的状态，创建StateGraph时传递给state_schema参数，它通常包括图运行时需要 读写的大部分字段
+    - **输入状态**：图对外接收输入时使用的状态。
+    - **输出状态**：图最终对外返回结果时使用的状态
+    - **私有状态**：图内部节点之间传递的临时状态
+  - (2)设计规范
+    - 节点函数应明确入参类型和返回类型
+    - 节点函数中不应该访问入参状态中不存在的字段
+  - (3)源码层面的约束
+   - 私有状态通常在调用add_node()添加节点时，根据节点入参类型注解被记录
+  ### 2.4 预定义状态
+  > LangGraph提供的预定义状态类型`langgraph.graph.message`
+  - MessagesState
+  - AgentState
+
+---
+
+### 三、控制流
+  ### 3.1 顺序结构
+  - (1)**add_edge**
+  - (2)**add_sequence**:构建一组按顺序执行的节点
+  - (3)**省略指向END的边**,最后一步指向end的边可以省略
+    ```py
+      builder.add_node("node_a", node_a)
+      builder.add_node("llm_node", llm_node)
+      builder.add_edge(START, "node_a")
+      builder.add_edge("node_a", "llm_node")
+      builder.add_edge("llm_node", END)
+      # ============add_squence=================
+      builder.add_edge(START, "node_a")
+      builder.add_sequence(['node_a','llm_node'])
+      builder.add_edge("llm_node", END)
+    ```
+  ### 3.2 分支结构-1-静态分支
+  - (1)**并行节点**：并行节点是最简单的静态分支形式。当多个节点都从同一个上游节点触发时，它们会在同一个超步被激活。
+    ```py
+      builder.add_edge("START", "node_a")
+      builder.add_edge("START", "node_b")
+    ```
+  - (2)**条件分支**:add_conditional_edges：用于从某个上游节点出发，根据运行时状态选择下游节点
+    - source:条件的起始节点
+    - path：路由规则，是一个可执行对象，通常是函数
+    - path_map：路由规则的返回值到真实节点名之间的映射关系。path_map为可选参数，path_map = {"node_a": "node_a", "node_b":"node_b"}
+    ```py
+      def node_a(state:OverAllState) -> OverAllState:
+          poem = model.invoke([f"写一首关于{state['topic']}主题的诗"]).content
+          return {
+              "poem": poem,
+          }
+
+      def node_b(state:OverAllState) -> OverAllState:
+          joke = model.invoke([f"写一个关于{state['topic']}主题的笑话"]).content
+          return {
+              "joke": joke,
+          }
+
+      def route(state:OverAllState) -> Literal["node_a", "node_b"]:
+          if "诗" in state["content_type"]:
+              return "poem"
+          else:
+              return "joke"
+
+      builder = StateGraph(state_schema=OverAllState)
+
+      builder.add_node("node_a", node_a)
+      builder.add_node("node_b", node_b)
+      builder.add_conditional_edges(START, route, path_map = {
+          "poem":["node_a", "node_c"],
+          "joke": "node_b",
+      })
+      builder.add_edge("node_a", END)
+      builder.add_edge("node_b", END)
+    ```
+  - (3)**映射多节点**：add_conditional_edges也支持一次路由到多个下游节点
+    ```py
+      def route(state:OverAllState) -> Swquence[Literal["node_a", "node_b", "node_c"]]:
+          if "诗" in state["content_type"]:
+              return "poem"
+          else:
+              return "joke"
+    ```
+  - (4)defer node execution:defer = True适合最后执行的收尾节点
+    ```py
+      builder.add_node("audit_node", audit_node, defer = True)
+    ```
+  ### 3.2 分支结构-2-动态分支
+  > 根据当前状态，输入数据或者中间结果决定要出发哪些下游任务，常见用法包括Send和Command
+  - Send:动态扇出任务、数据
+  - Command(goto=...)运行时跳转到下游节点
+  - (1)并行节点：Send + add_conditional_edges(),可以用于动态扇出任务。扇出是指一个上游节点像扇子一样，向外分发出多个下游任务
+    - send:分发到哪个下游节点，给这个下游节点传入什么私有状态 
