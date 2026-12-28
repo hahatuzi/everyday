@@ -335,3 +335,22 @@
     # 第二步：编译图时启用缓存后端
     graph = builder.compile(cache = InMemorycache())
   ```
+
+---
+## 六、持久化机制与可恢复执行
+  ### 6.1 持久化机制
+  > langgraph内置了持久化机制,将图在某个时刻的快照checkpoint保存在基于内存的存储或者数据存储中.
+  - 保存的是什么？图在某个时刻的状态快照，也就是`checkpoint`
+  - 保存到哪里去？基于内存的`InMemorySaver`或者数据库存储，比如`postgresSaver`
+  - 如何区分不同会话？通过`thread_id`区分不同的执行线程
+  - 开发者看到的是什么？开发者只能通过`get_state()`和`get_state_history()`查看checkpoint的开发者视图`StateSnapShot`
+  ### 6.2 可回复执行
+  > 可恢复执行依托于持久化机制，使用场景包括多轮对话，中断恢复，失败恢复
+  ```py
+    # 基于内存的检查点存储器
+    checkpointer = InMemorySaver()
+    graph = builder.compile(checkpointer)
+
+    config = {"configure":{"thread_id":"chapter_1"}}
+    graph.invoke({"messages":[HumanMessage("你好，我是lisa")]}, config = config)
+  ```
