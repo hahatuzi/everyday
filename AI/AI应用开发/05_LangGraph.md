@@ -266,9 +266,72 @@
     ```py
       builder.add_node("audit_node", audit_node, defer = True)
     ```
-  ### 3.2 分支结构-2-动态分支
-  > 根据当前状态，输入数据或者中间结果决定要出发哪些下游任务，常见用法包括Send和Command
+  ### 3.3 分支结构-2-动态分支
+  > 根据当前状态，输入数据或者中间结果决定要出发哪些下游任务，常见用法包括`Send`和`Command`
   - Send:动态扇出任务、数据
   - Command(goto=...)运行时跳转到下游节点
-  - (1)并行节点：Send + add_conditional_edges(),可以用于动态扇出任务。扇出是指一个上游节点像扇子一样，向外分发出多个下游任务
-    - send:分发到哪个下游节点，给这个下游节点传入什么私有状态 
+  - (1)并行节点：Send + `add_conditional_edges()`,可以用于动态扇出任务。扇出是指一个上游节点像扇子一样，向外分发出多个下游任务
+    ```py
+      def __init__(self, node:str, arg:Any) -> None:
+        self.node = node # node：待启动的下游节点名称，必须是已经在状态图中注册的合法名称
+        self.arg = arg # 传递给下游节点的信息，仅对node指向的节点可见，通常应该是私有状态。每个send实例
+    ```
+  - (2)条件分支：Command(goto=...),Command接收两个四个参数：update,goto,graph,resume
+  ### 3.4 多分支汇聚-1-静态扇入
+  - (1)与触发
+  - (2)或触发
+  ```py
+    builder.add_edge(["node_c","node_d"],"node_e")
+  ```
+  ### 3.5 多分支汇聚-2-动态扇入-MapReduce结构
+  > MapReduce包含两个核心阶段：Map映射阶段，Reduce归约阶段(将多个子任务产生的中间结果进行汇总，合并或者聚合得到最终结果)
+  ### 3.6 循环结构
+  - (1)静态实现
+  - (2)动态实现
+  ### 3.7 递归限制
+  > 限制单次图运行时允许最大步数 
+  - 主动退出,RemainingSteps:剩余步数
+  - 异常中断-被动退出
+  ```py
+    try:
+      graph.invoke({}, config = {"recursion_limit":10})
+    except GraphRecursionError as e:
+      logger.info("抛出异常")
+  ``` 
+## 四、节点执行与容错机制
+
+  ### 4.1
+  | 问题/场景    | 对应机制              | 机制类型     | 说明 |
+  |--------------|-----------------------|--------------|-------------|
+  | **临时故障** | 重试Retry             | 节点容错机制 | 网络都懂，接口偶发失败时可以通过重试机制 |
+  | **超时**     | 超时设置Timeout       | 节点容错机制 | ❌ 不需要 |
+  | **异常恢复** | 异常处理Error Handing | 节点容错机制 | ❌ 不需要 |
+  | **重复计算** | 缓存cache             | 节点容错机制 | 低（基本概念即可） |
+  ### 4.2 LangGraph的异常处理机制
+  - (1)retries
+    - max_attempts
+    - initial_interval:表示第一次重试前的等待时间
+    - backoff_factor：表示重试间隔的增长倍数
+    - jitter
+    - retry_on 
+  - (2)Timeouts:超时控制
+  - (3)error handling:错误处理
+  ```py
+    builder.add_node("node_a", node_a,retry_policy = RetryPolicy(max_attempts = 3, jitter = False))
+    builder.add_node("node_a", node_a, timeout = TimeoutPolicy(run_timeout = 60))
+    builder.add_node("node_a", node_a,retry_policy = RetryPolicy(max_attempts = 3), error_handler = handle_api_error)
+  ```
+## 五、节点缓存
+  ### 5.1 节点缓存适用场景
+  > 节点缓存通常适用于同时满足以下条件的场景
+  - 1.节点函数具有确定性:相同输入应该产生相同输出
+  - 2.节点执行成本较高
+  - 3.相同输入会重复出现：例如多次调式图
+  - 4.输入能够被缓存键函数稳定处理
+  ### 5.2 缓存配置方法
+  ```py
+    # 第一步：为节点配置cache_policy
+    builder.add_node("node_a", node_a, cache_policy = cachePolicy(ttl = 10))
+    # 第二步：编译图时启用缓存后端
+    graph = builder.compile(cache = InMemorycache())
+  ```
