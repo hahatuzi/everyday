@@ -344,7 +344,7 @@
   - 保存到哪里去？基于内存的`InMemorySaver`或者数据库存储，比如`postgresSaver`
   - 如何区分不同会话？通过`thread_id`区分不同的执行线程
   - 开发者看到的是什么？开发者只能通过`get_state()`和`get_state_history()`查看checkpoint的开发者视图`StateSnapShot`
-  ### 6.2 可回复执行
+  ### 6.2 可恢复执行
   > 可恢复执行依托于持久化机制，使用场景包括多轮对话，中断恢复，失败恢复
   ```py
     # 基于内存的检查点存储器
@@ -353,4 +353,54 @@
 
     config = {"configure":{"thread_id":"chapter_1"}}
     graph.invoke({"messages":[HumanMessage("你好，我是lisa")]}, config = config)
+  ```
+  ### 6.3 持久化模式
+  > LangGraph支持三种持久化模式，采用不同的检查点保存时机
+  - exit：运行退出时写入
+  - async：每个超步末尾写入主检查点，任务完成后写入中间结果，后台异步写入
+  - sync:同步模式，进入下一个超步之前等待当前主检查点的写入任务完成
+  
+  ### 6.4 查看历史检查点
+  - (1)查看完整历史检查点列表
+  - (2)查看最新检查点
+  - (3)根据ID查看特定检查点
+  ```py
+    # 查看完整历史检查点列表
+    history_checkpoints - list(graph.get_state_history(config = config))
+    print(history_checkpoints)
+    # 查看最新检查点
+    latest_history_pointer = graph.get_state(config = config)
+    print(latest_history_pointer)
+    # 根据ID查看特定检查点
+    target_config = {
+      "configurable":{
+        "thread_id": config["configurable"]["thread_id"],
+        "checkpoint_id": checkpoint_id
+      }
+    }
+    specific_history_checkpoint = graph.get_state(config = target_config)
+    print(specific_history_checkpoint)
+  ```
+  ### 6.5 失败后恢复运行
+  - 错误恢复运行
+  ### 6.6 time travel检查点回溯
+  > 检查点回溯有两种形式：`Replay`和`Fork`
+  - (1)Replay:检查点重放，回到某个历史检查点，沿着原先的执行路径重新执行后续节点
+  - (2)Fork:检查点分叉，回到某个历史检查点，修改状态，从该位置创建一条新的执行分支
+  ```py
+    before_router_checkpoint = next(h for h in history_checkpoints if h.next == ("router_node",))
+
+    change_input = graph.update_state(
+      config = before_router_checkpoint.config,
+      values = {"user_input":"帮我写一个荷花的笑话"},
+      as_node = START
+    )
+    graph.get_state(change_input)
+    # 改状态跳过某些节点
+    skip_router_config = graph.update_state(
+      config = before_router_checkpoint.config,
+      values = {"topic":"狸花猫","mode":"笑话"},
+      as_node = "router_node"
+    )
+    print(skip_router_config)
   ```
