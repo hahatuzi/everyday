@@ -404,3 +404,146 @@
     )
     print(skip_router_config)
   ```
+
+## 七、图记忆管理
+  > Agent的三种记忆：短期记忆，长期记忆，运行时上下文
+  - 短期记忆：通过运行时状态state访问,并由检查点存储器checkpointer保存，它按照thread_id组织，可以实现线程内的记忆共享
+  - 长期记忆：通过长期记忆存储器store访问和存储
+  - 运行时上下文：通过上下文对象context访问，只对本次调用生效，不会被持久化
+  ### 7.1 Node总结：LangGraph的节点
+  - (1)节点的本质：LangGraph的节点通常是一个可调用对象，最常见额是同步或者异步Python函数
+  ```py
+    
+  ```
+  - (2)节点函数的完整形态:LangGraph可以在运行时注入运行时配置，运行时对象和流式写入器等参数。普通图节点通常使用以下四个参数：
+    - state：输入节点的图状态
+    - config：状态图的运行时配置，它是一个RunnableConfig实例
+    - runtime：状态图的运行时对象，可以通过它访问运行时上下文，长期记忆存储器等信息。
+    - writer：流式写入器，通常用于自定义流式输出
+    ```py
+      def node(state:State, config: RunnableConfig, runtime: Runtime[Context]) -> State:
+    ```
+    - 编译图时传入checkpointer，并在调用时传入config，可以在节点中通过config间接访问当前调用的配置信息，如thread_id
+    - 编译图时传入store后，可以在节点中通过runtime.store访问长期记忆存储器
+    - 初始化状态图时传入context_schema,并在调用时传入context后，可以在节点中通过runtime.context访问运行时上下文
+  - (3)节点的触发和执行
+  
+## 八、中断
+  > LangGraph提供了两种中断机制：动态中断和静态中断
+  ### 8.1 动态中断
+  > 动态中断允许用户在图执行过程中设置暂停点，等待外部输入后再继续执行，提供了人机交互接口。中断通过interrupt()实现
+  - 启动中断：配置检查点存储器，设置thread_id
+  - 恢复中断:
+  - 常见使用模式
+    - (1)基础HITL模式:调用interrupt()可以暂停状态图的执行，并等待外部输入后恢复运行，因此它是实现HITL的核心机制
+    - (2)多个并行中断
+    - (3)审批模式
+    - (4)审核与编辑模式
+    - (5)工具执行审批模式
+    - (6)单节点串行中断模式
+    - 
+  ```py
+    prompt = res["__interrupt__"][0].value
+    print(prompt)
+    username = input(prompt)
+    resume_res = graph.invoke(Command(resume= username), config= config)
+    print(resume_res)
+  ```
+  ### 8.2 静态断点
+  > 静态断点分为编译时设置断点和调用时设置断点两种。
+  ```py
+    # 编译时设置断点
+    graph = builder.compile(
+      checkpointer = checkpointer,
+      interrupt_before = ["node_a", "node_b"],
+      interrupt_after = ["node_a", "node_b"],
+    )
+    # 调用时设置断点
+    res = builder.invoke(
+      {},
+      config = config,
+      interrupt_before = ["node_a", "node_b"],
+      interrupt_after = ["node_a", "node_b"],
+    )
+  ```
+
+## 九、项目部署
+  ### 9.1 langsmith
+  ### 9.2 AgentChatUI是langchain-ai的另一个开源框架
+  
+## 十、工具调用
+  ### 10.1 用ToolNode工具节点处理工具调用
+  ```py
+    builder = StateGraph(state_schema= OverAllState)
+    builder.add_node("llm_node", llm_node)
+    builder.add_node("tool_node", ToolNode(tools = tools))
+  ```
+  ### 10.2 进阶用法：ToolRuntime介绍
+  ### 10.3 工具节点执行与容错机制
+  - 实现重试机制
+  - 实现缓存机制
+  ```py
+    def wrap_tool_call(request, execute):
+      cache_key = (tool_name, tool_args)
+      cache = global_cache.get(cache_key)
+
+      if cache:
+        logger.info("{}调用缓存命中", tool_name)
+        tool_msg = {}
+      else:
+        tool_msg = execute(request)
+        logger.info("将{}的调用结果写入缓存，tool_name")
+        global_cache[cache_key] = tool_msg.content
+      return tool_msg
+  ```
+
+## 十一、流式执行
+  > 一边执行，一边产生事件，一边向调用方返回结果
+  ### stream_mode
+  - values
+  - updates:
+  - messages
+  - checkpoints
+  - tasks
+  - debug
+  - custom,用户自定义输出
+  ```py
+    for chunk in graph.stream({initial_state:"初始状态"}, stream_mode = ["values"])
+  ```
+  ### astream_events:用于异步获取图运行时产生的Runnable事件
+  ```py
+    for chunk in graph.stream({initial_state:"初始状态"}, stream_mode = ["values"])
+    asynv for chunk in graph.astream()
+  ```
+## 十二、子图
+  ### 子图嵌入方式
+  - 节点函数中调用子图：subgraph.invoke(),父子图状态完全隔离
+  - 子图直接作为父图节点：add_node("name", compiled_subgraph),父子图共享状态字段
+  ```py
+    # =======节点函数中调用子图============
+    class ParentState(TypedDict):
+    input_text :str
+    cleaned_text:str
+
+    def call_subgraph(state:ParentState) -> ParentState:
+      input_text = state["input_text"]
+      res = subgraph.invoke({"raw_text":input_text})
+      cleaned_text = res["punctuted_text"]
+      return {
+          "cleaned_text": cleaned_text,
+      }
+
+    parent_builder = StateGraph(state_schema= ParentState)
+    parent_builder.add_node("call_subgraph", call_subgraph)
+    parent_builder.add_edge(START, "call_subgraph")
+    parent_builder.add_edge( "call_subgraph", END)
+    # =======子图直接作为父图节点：add_node============
+    parent_builder = StateGraph(state_schema= OverAllState)
+    parent_builder.add_node("subgraph_node", subgraph)
+    parent_builder.add_edge(START, "subgraph_node")
+    parent_builder.add_edge( "call_subgraph", END)
+  ```
+  ### 12.2 持久化策略
+  - per-invocation:checkpoint
+  - per-thread
+  - stateless
